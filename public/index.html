@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Simple Trivia</title>
+  <style>
+    #question { font-family: sans-serif; margin: 20px; }
+    #category { font-weight: bold; margin-bottom: 8px; }
+    #clue { margin-top: 6px; }
+    #controls { margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div id="question">
+    <div id="category">Category<div id="clue">Clue</div></div>
+  </div>
+
+  <div id="controls">
+    <button id="prev">Prev</button>
+    <button id="next">Next</button>
+    <input id="answer" placeholder="Type your answer" />
+    <button id="submit">Submit</button>
+    <div id="feedback" aria-live="polite"></div>
+  </div>
+
+  <script>
+    let questions = [];
+    let index = 0;
+
+    async function loadQuestions() {
+      const res = await fetch("/api/questions");
+      questions = await res.json();
+      showQuestion();
+    }
+
+    function showQuestion() {
+      if (!questions.length) return;
+      const q = questions[index];
+      document.getElementById("category").firstChild.textContent = q.category;
+      document.getElementById("clue").textContent = q.clue;
+      document.getElementById("answer").value = "";
+      document.getElementById("feedback").textContent = "";
+    }
+
+    document.getElementById("next").addEventListener("click", () => {
+      index = (index + 1) % questions.length;
+      showQuestion();
+    });
+
+    document.getElementById("prev").addEventListener("click", () => {
+      index = (index - 1 + questions.length) % questions.length;
+      showQuestion();
+    });
+
+    document.getElementById("submit").addEventListener("click", async () => {
+      const q = questions[index];
+      const answer = document.getElementById("answer").value;
+      const res = await fetch("/api/answer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question_id: q.id, answer })
+      });
+      const result = await res.json();
+      if (result.correct) {
+        document.getElementById("feedback").textContent = "Correct!";
+      } else {
+        document.getElementById("feedback").textContent = "Wrong. Answer: " + result.correct_answer;
+      }
+    });
+
+    // load on start
+    loadQuestions();
+  </script>
+</body>
+</html>
